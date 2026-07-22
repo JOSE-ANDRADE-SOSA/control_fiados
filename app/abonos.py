@@ -619,7 +619,13 @@ def vista_abonos(page: ft.Page):
 
                 ft.Container(height=10),
 
-                dd_fiado,
+                ft.Container(
+
+                    content=dd_fiado,
+
+                    visible=False,
+
+                ),
 
                 tabs_filtro,
 
