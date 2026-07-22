@@ -80,17 +80,27 @@ def vista_abonos(page: ft.Page):
 
                 lista_clientes.controls.append(
 
-                    ft.TextButton(
+                    ft.Card(
 
-                        text=nombre,
+                        elevation=2,
 
-                        style=ft.ButtonStyle(
+                        content=ft.ListTile(
 
-                            alignment=ft.alignment.center_left,
+                            title=ft.Text(
+
+                                nombre,
+
+                                weight=ft.FontWeight.BOLD,
+
+                                size=16,
+
+                            ),
+
+                            subtitle=ft.Text("Clic para seleccionar"),
+
+                            on_click=lambda e, c=cliente: seleccionar_cliente(c),
 
                         ),
-
-                        on_click=lambda e, c=cliente: seleccionar_cliente(c),
 
                     )
 
