@@ -57,13 +57,82 @@ def vista_abonos(page: ft.Page):
         keyboard_type=ft.KeyboardType.NUMBER,
     )
 
+    fiado_seleccionado = None
+
+    def buscar_clientes(e):
+
+        texto = txt_buscar.value.strip().lower()
+
+        lista_clientes.controls.clear()
+
+        if texto == "":
+            lista_clientes.visible = False
+            page.update()
+            return
+
+        encontrados = 0
+
+        for cliente in clientes:
+
+            nombre = cliente[1]
+
+            if texto in nombre.lower():
+
+                lista_clientes.controls.append(
+
+                    ft.TextButton(
+
+                        text=nombre,
+
+                        style=ft.ButtonStyle(
+
+                            alignment=ft.alignment.center_left,
+
+                        ),
+
+                        on_click=lambda e, c=cliente: seleccionar_cliente(c),
+
+                    )
+
+                )  
+
+            encontrados += 1
+
+        lista_clientes.visible = encontrados > 0
+
+        page.update()
+
+        def seleccionar_cliente(cliente):
+
+            id_cliente = cliente[0]
+
+            nombre = cliente[1]
+
+            txt_buscar.value = nombre
+
+            lista_clientes.controls.clear()
+
+            lista_clientes.visible = False
+
+            dd_fiado.value = str(id_cliente)
+
+            mostrar_datos(None)
+
+            page.update()
+
     txt_buscar = ft.TextField(
         label="Buscar cliente",
-        width=350,
+        hint_text="Escriba el nombre del cliente...",
+        width=500,
         prefix_icon=ft.icons.SEARCH,
+        on_change=buscar_clientes,
     )
 
-    fiado_seleccionado = None
+    lista_clientes = ft.ListView(
+        height=180,
+        spacing=2,
+        visible=False,
+    )
 
     filtro_actual = "PENDIENTES"
 
@@ -544,7 +613,9 @@ def vista_abonos(page: ft.Page):
 
                 ft.Divider(),
 
-                #txt_buscar,
+                txt_buscar,
+
+                lista_clientes,
 
                 ft.Container(height=10),
 
