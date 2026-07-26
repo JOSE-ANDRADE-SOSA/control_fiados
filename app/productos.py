@@ -54,7 +54,7 @@ def vista_productos(page: ft.Page):
         txt_precio.value = str(producto[3])
         txt_existencia.value = str(producto[4])
 
-        btn_guardar.text = "📝 Actualizar"
+        btn_guardar.text = "Actualizar"
         btn_guardar.icon = ft.icons.EDIT
 
         page.update()
@@ -206,7 +206,7 @@ def vista_productos(page: ft.Page):
 
             id_producto = None
 
-        btn_guardar.text = "💾 Guardar"
+        btn_guardar.text = "Guardar"
         btn_guardar.icon = ft.icons.SAVE
 
         mensaje.color = "green"
@@ -219,12 +219,37 @@ def vista_productos(page: ft.Page):
         actualizar_tabla()
         page.update()
 
+        actualizar_tabla()
+        page.update()
+
+    def limpiar(e):
+
+        nonlocal id_producto
+
+        txt_codigo.value = ""
+        txt_nombre.value = ""
+        txt_precio.value = "0"
+        txt_existencia.value = "0"
+
+        id_producto = None
+
+        btn_guardar.text = "💾 Guardar"
+        btn_guardar.icon = ft.icons.SAVE
+
+        mensaje.value = ""
+
+        page.update()
+
+    actualizar_tabla()
+
+    txt_buscar.on_change = lambda e: actualizar_tabla()
+
     actualizar_tabla()
 
     txt_buscar.on_change = lambda e: actualizar_tabla()
 
     btn_guardar = ft.ElevatedButton(
-        text="💾 Guardar",
+        text="Guardar",
         icon=ft.icons.SAVE,
         on_click=guardar
     )    
@@ -245,13 +270,7 @@ def vista_productos(page: ft.Page):
 
                     ft.ElevatedButton(
                         "🧹 Limpiar",
-                        on_click=lambda e: (
-                            setattr(txt_codigo, "value", ""),
-                            setattr(txt_nombre, "value", ""),
-                            setattr(txt_precio, "value", "0"),
-                            setattr(txt_existencia, "value", "0"),
-                            page.update(),
-                        ),
+                        on_click=limpiar,
                     ),
                 ]
             ),

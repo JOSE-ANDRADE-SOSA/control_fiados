@@ -45,6 +45,12 @@ def vista_abonos(page: ft.Page):
         color="blue",
     )
 
+    lbl_panel_cliente = ft.Text("👤 Cliente: Ninguno")
+
+    lbl_panel_fiado = ft.Text("🧾 Fiado: Ninguno")
+
+    lbl_panel_saldo = ft.Text("💰 Saldo pendiente: $0.00")
+
     historial = ft.ListView(
         height=250,
         spacing=5,
@@ -76,6 +82,10 @@ def vista_abonos(page: ft.Page):
 
             nombre = cliente[1]
 
+            telefono = cliente[2]
+
+            limite = cliente[4]
+
             if texto in nombre.lower():
 
                 lista_clientes.controls.append(
@@ -96,7 +106,11 @@ def vista_abonos(page: ft.Page):
 
                             ),
 
-                            subtitle=ft.Text("Clic para seleccionar"),
+                            subtitle=ft.Text(
+
+                                f"📞 {telefono}     💳 Límite: ${limite:,.2f}"
+
+                            ),
 
                             on_click=lambda e, c=cliente: seleccionar_cliente(c),
 
@@ -106,8 +120,9 @@ def vista_abonos(page: ft.Page):
 
                 )  
 
-            encontrados += 1
+                encontrados += 1
 
+            
         lista_clientes.visible = encontrados > 0
 
         page.update()
@@ -214,6 +229,7 @@ def vista_abonos(page: ft.Page):
 
                 tabla_fiados.rows.append(
                    ft.DataRow(
+                       selected=False,
                        cells=[
 
                             ft.DataCell(ft.Text(str(f[0]))),
@@ -252,35 +268,38 @@ def vista_abonos(page: ft.Page):
                                             "Seleccionar",
                                             on_click=lambda e, id_fiado=f[0]: seleccionar_fiado(id_fiado),
                                         ),
-
-                        
-                            ft.Row(
-                                controls=[
-                                    ft.IconButton(
-                                        icon=ft.icons.UNARCHIVE,
-                                        tooltip="Restaurar",
-                                        icon_color="green",
-                                        on_click=lambda e, id_fiado=f[0]: restaurar(id_fiado),
-                                    ),
-                            ft.IconButton(
-                                icon=ft.icons.DELETE,
-                                tooltip="Eliminar definitivamente",
-                                icon_color="red",
-                                on_click=lambda e, id_fiado=f[0]: eliminar(id_fiado),
+                                
+                                        (  
+                                            ft.Row(
+                                                controls=[
+                                                    ft.IconButton(
+                                                        icon=ft.icons.UNARCHIVE,
+                                                        tooltip="Restaurar",
+                                                        icon_color="green",
+                                                        on_click=lambda e, id_fiado=f[0]: restaurar(id_fiado),
+                                                    ),
+                                                    ft.IconButton(
+                                                        icon=ft.icons.DELETE,
+                                                        tooltip="Eliminar definitivamente",
+                                                        icon_color="red",
+                                                        on_click=lambda e, id_fiado=f[0]: eliminar(id_fiado),
+                                                    ),
+                                                ],
+                                                spacing=0,
+                                            ) 
+                                            if filtro_actual == "ARCHIVADOS" 
+                                            else ft.IconButton(
+                                                icon=ft.icons.ARCHIVE,
+                                                tooltip="Archivar",
+                                                icon_color="blue",
+                                                on_click=lambda e, id_fiado=f[0]: archivar(id_fiado),
+                                                visible=saldo == 0,
+                                            )
+                                        ),
+                                    ],
+                                    spacing=5,
+                                ),
                             ),
-                        ],
-                        spacing=0,
-                    ) if filtro_actual == "ARCHIVADOS" else ft.IconButton(
-                        icon=ft.icons.ARCHIVE,
-                        tooltip="Archivar",
-                        icon_color="blue",
-                        on_click=lambda e, id_fiado=f[0]: archivar(id_fiado),
-                        visible=saldo == 0,
-                    ),
-                        ],
-                        spacing=5,
-                    ),
-                ),
 
                     ]
                 )
@@ -390,6 +409,16 @@ def vista_abonos(page: ft.Page):
             txt_abonado.value = f"Abonado: ${abonado:.2f}"
 
             saldo = saldo_fiado(id_fiado)
+
+            lbl_panel_cliente.value = f"👤 Cliente: {cliente[1]}"
+
+            lbl_panel_fiado.value = f"🧾 Fiado: #{id_fiado}"
+
+            lbl_panel_saldo.value = f"💰 Saldo pendiente: ${saldo:.2f}"
+
+            print(lbl_panel_cliente.value)
+            print(lbl_panel_fiado.value)
+            print(lbl_panel_saldo.value)
 
             txt_saldo.value = f"Saldo: ${saldo:.2f}"
 
@@ -609,6 +638,43 @@ def vista_abonos(page: ft.Page):
             ],
         )
 
+    panel_abono = ft.Container(
+        content=ft.Column(
+            controls=[
+                ft.Text(
+                    "📋 Panel de Abono",
+                    size=22,
+                    weight=ft.FontWeight.BOLD,
+                ),
+
+                ft.Divider(),
+
+                lbl_panel_cliente,
+
+                lbl_panel_fiado,
+
+                lbl_panel_saldo,
+
+                ft.Divider(),
+
+                txt_abono,
+
+                ft.Container(height=10),
+
+                ft.ElevatedButton(
+                    "💰 Registrar Abono",
+                    on_click=registrar_abono,
+                    width=220,
+                ),
+            ],
+            spacing=10,
+        ),
+        width=340,
+        padding=20,
+        border=ft.border.all(1, ft.colors.GREY_400),
+        border_radius=12,
+    )
+
     print("LLEGUE AL RETURN")
 
     return ft.View(
@@ -652,6 +718,8 @@ def vista_abonos(page: ft.Page):
 
                 ft.Divider(),
 
+                panel_abono,
+
                 ft.Text(
                     "Historial de Abonos",
                     size=20,
@@ -667,20 +735,9 @@ def vista_abonos(page: ft.Page):
 
                 ft.Divider(),
 
-                txt_abono,
-
-                ft.Container(height=10),
-
-                ft.ElevatedButton(
-                    "💰 Registrar Abono",
-                    on_click=registrar_abono,       
-                ),           
-
-                ft.Divider(),
-            
                 ft.ElevatedButton(
                     "⬅ Regresar",
                     on_click=lambda e: page.go("/"),
                 ),
-                ],
-                )
+            ],
+        )

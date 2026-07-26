@@ -1,5 +1,6 @@
 import flet as ft
 from datetime import datetime
+from app.componentes import Buscador
 from app.database import (
     obtener_clientes,
     obtener_productos,
@@ -7,21 +8,13 @@ from app.database import (
     guardar_fiado,
     guardar_detalle_fiado,
     descontar_existencia,
+    saldo_cliente,
 )
 
 def vista_fiados(page: ft.Page):
 
     clientes = obtener_clientes()
     productos = obtener_productos()
-
-    dd_cliente = ft.Dropdown(
-        label="Cliente",
-        width=400,
-        options=[
-            ft.dropdown.Option(key=str(c[0]), text=c[1])
-            for c in clientes
-        ],
-    )
 
     dd_producto = ft.Dropdown(
         label="Producto",
@@ -32,12 +25,39 @@ def vista_fiados(page: ft.Page):
         ],
     )
 
+    buscador_producto = Buscador(
+        page,
+        datos=productos,
+        texto="Buscar producto",
+        campo_texto=2,
+        campo_extra=1,
+        al_seleccionar=lambda id_producto, nombre: cargar_producto(None),
+    )
+
     txt_precio = ft.TextField(label="Precio", width=150, read_only=True)
     txt_existencia = ft.TextField(label="Existencia", width=150, read_only=True)
     txt_cantidad = ft.TextField(label="Cantidad", width=150, value="1")
     txt_subtotal = ft.TextField(label="Subtotal", width=150, read_only=True, value="0.00")
 
     mensaje = ft.Text("", color="green")
+
+
+    txt_saldo = ft.Text(
+        "Saldo actual: $0.00",
+        size=16,
+        color="red",
+    )
+
+    txt_limite = ft.Text(
+        "Límite de crédito: $0.00",
+        size=16,
+    )
+
+    txt_disponible = ft.Text(
+        "Crédito disponible: $0.00",
+        size=16,
+        color="green",
+    )
     # ==========================
     # VARIABLES DE LA COMPRA
     # ==========================
@@ -75,11 +95,41 @@ def vista_fiados(page: ft.Page):
     )
         # Continúa en la Parte 2
 
-    def cargar_producto(e):
-        if not dd_producto.value:
+    def cargar_cliente(e):
+
+        if buscador_cliente.id_seleccionado is None:
             return
 
-        producto = buscar_producto(int(dd_producto.value))
+        id_cliente = buscador_cliente.id_seleccionado
+        print("ID CLIENTE:", id_cliente)
+
+        saldo = saldo_cliente(id_cliente)
+
+        cliente = next(
+            (c for c in clientes if c[0] == id_cliente),
+            None
+        )
+
+        if cliente is None:
+            return
+
+        limite = cliente[4]
+
+        disponible = limite - saldo
+
+        txt_saldo.value = f"Saldo actual: ${saldo:.2f}"
+        txt_limite.value = f"Límite de crédito: ${limite:.2f}"
+        txt_disponible.value = f"Crédito disponible: ${disponible:.2f}"
+
+        page.update()
+
+    def cargar_producto(e):
+        if buscador_producto.id_seleccionado is None:
+            return
+
+        producto = buscar_producto(
+            buscador_producto.id_seleccionado
+        )
 
         if producto is None:
             return
@@ -165,7 +215,7 @@ def vista_fiados(page: ft.Page):
 
         print("Entré a agregar_producto")
 
-        if dd_producto.value is None:
+        if buscador_producto.id_seleccionado is None:
 
             mensaje.value = "Seleccione un producto."
 
@@ -175,7 +225,9 @@ def vista_fiados(page: ft.Page):
 
             return
 
-        producto = buscar_producto(int(dd_producto.value))
+        producto = buscar_producto(
+            buscador_producto.id_seleccionado
+        )
 
         if producto is None:
 
@@ -252,15 +304,15 @@ def vista_fiados(page: ft.Page):
 
         actualizar_tabla()
 
-        dd_cliente.disabled = True
-
         print(productos_agregados)
 
         mensaje.value = "Producto agregado."
 
         mensaje.color = "green"
 
-        dd_producto.value = None
+        buscador_producto.id_seleccionado = None
+        buscador_producto.txt_buscar.value = ""
+        buscador_producto.lista.visible = False
 
         txt_precio.value = ""
 
@@ -284,8 +336,27 @@ def vista_fiados(page: ft.Page):
 
         total = sum(item["subtotal"] for item in productos_agregados)
 
+        id_cliente = buscador_cliente.id_seleccionado
+
+        saldo_actual = saldo_cliente(id_cliente)
+
+        cliente = next(
+            (c for c in clientes if c[0] == id_cliente),
+            None
+        )
+
+        limite = cliente[4]
+
+        if saldo_actual + total > limite:
+            mensaje.value = (
+                "El cliente excede su límite de crédito."
+            )
+            mensaje.color = "red"
+            page.update()
+            return
+
         id_fiado = guardar_fiado(
-            int(dd_cliente.value),
+            id_cliente,
             fecha,
             total
         )
@@ -316,14 +387,16 @@ def vista_fiados(page: ft.Page):
 
         actualizar_tabla()
 
-        dd_cliente.value = None
-        dd_producto.value = None
-        dd_cliente.disabled = False
+        #dd_cliente.value = None
+        #dd_producto.value = None
+        #dd_cliente.disabled = False
 
         txt_precio.value = ""
         txt_existencia.value = ""
         txt_cantidad.value = "1"
         txt_subtotal.value = "0.00"
+
+        cargar_cliente(None)
 
         page.update()       
 
@@ -377,10 +450,8 @@ def vista_fiados(page: ft.Page):
 
         actualizar_tabla()
 
-        dd_cliente.value = None
         dd_producto.value = None
-        dd_cliente.disabled = False
-
+        
         txt_precio.value = ""
         txt_existencia.value = ""
         txt_cantidad.value = "1"
@@ -391,8 +462,15 @@ def vista_fiados(page: ft.Page):
         page.update()
 
 
-    dd_producto.on_change = cargar_producto
     txt_cantidad.on_change = calcular_subtotal
+
+    buscador_cliente = Buscador(
+        page,
+        datos=clientes,
+        texto="Buscar cliente",
+        campo_texto=1,
+        al_seleccionar=lambda id_cliente, nombre: cargar_cliente(None),
+    )
 
 
     return ft.View(
@@ -408,9 +486,12 @@ def vista_fiados(page: ft.Page):
 
             ft.Divider(),
 
-            dd_cliente,
+            buscador_cliente.control(),
 
-            dd_producto,
+            txt_saldo,
+            txt_limite,
+            txt_disponible,
+            buscador_producto.control(),
 
             ft.Row(
                 controls=[

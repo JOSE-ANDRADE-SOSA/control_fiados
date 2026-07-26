@@ -20,6 +20,7 @@ def vista_clientes(page: ft.Page):
     txt_buscar = ft.TextField(
         label="🔍 Buscar cliente",
         width=400,
+        on_change=lambda e: actualizar_tabla(),
     )
 
     tabla_clientes = ft.DataTable(

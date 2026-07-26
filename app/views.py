@@ -6,6 +6,7 @@ from app.estilos import *
 from app.historial_fiados import vista_historial_fiados
 from app.abonos import vista_abonos 
 from app.database import obtener_fiados_pendientes 
+from app.reportes import vista_reportes
 
 def main(page: ft.Page):
 
@@ -123,6 +124,10 @@ def main(page: ft.Page):
         elif page.route == "/abonos":
                 vista = vista_abonos(page)
                 print(type(vista))
+                page.views.append(vista)
+
+        elif page.route == "/reportes":
+                vista = vista_reportes(page)
                 page.views.append(vista)
 
         page.update()

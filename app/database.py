@@ -1029,6 +1029,23 @@ def contar_clientes():
 
     return total
 
+def contar_fiados_pendientes():
+
+    conexion = conectar()
+    cursor = conexion.cursor()
+
+    cursor.execute("""
+        SELECT COUNT(*)
+        FROM fiados
+        WHERE archivado = 0
+    """)
+
+    total = cursor.fetchone()[0]
+
+    conexion.close()
+
+    return total
+
 
 def contar_productos():
 
@@ -1064,6 +1081,24 @@ def total_fiados_pendientes():
     conexion.close()
 
     return total if total else 0
+
+def saldo_cliente(cliente_id):
+
+    conexion = conectar()
+    cursor = conexion.cursor()
+
+    cursor.execute("""
+        SELECT SUM(saldo)
+        FROM fiados
+        WHERE cliente_id = ?
+        AND estado = 'PENDIENTE'
+    """, (cliente_id,))
+
+    saldo = cursor.fetchone()[0]
+
+    conexion.close()
+
+    return saldo if saldo else 0
 
 
 def productos_bajo_existencia(minimo=5):
